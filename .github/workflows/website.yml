@@ -1,0 +1,39 @@
+name: Website veröffentlichen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.zip"
+      - "**.ZIP"
+      - ".github/workflows/website.yml"
+      - ".github/scripts/unpack_site.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  veroeffentlichen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Verlauf nötig, um die neueste ZIP zu finden
+      - name: Neueste ZIP entpacken
+        run: python3 .github/scripts/unpack_site.py "$RUNNER_TEMP/site"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v5
